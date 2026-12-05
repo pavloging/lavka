@@ -1,0 +1,25 @@
+/* Дизайн-система «Лавки»: токены. Компоненты в src/ui. */
+:root {
+  --ink: #17151f;
+  --ink2: #5b5868;
+  --ink3: #9592a1;
+  --paper: #fbfaf7;
+  --card: #fff;
+  --sand: #f3f0ea;
+  --line: #ece8e1;
+  --plum: #5b3df5;
+  --plum-s: #efebff;
+  --coral: #ff5a4e;
+  --coral-s: #ffecea;
+  --mint: #12a26b;
+  --mint-s: #e2f6ec;
+  --amber: #b86e00;
+  --amber-s: #fff1d6;
+  --danger: #d9362b;
+  --r: 14px;
+  --sh: 0 1px 2px rgba(23, 21, 31, 0.04), 0 6px 20px rgba(23, 21, 31, 0.06);
+  --sh2: 0 18px 50px rgba(23, 21, 31, 0.16);
+  --font: Inter, system-ui, sans-serif;
+  --font-title: Manrope, Inter, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}

@@ -1,0 +1,67 @@
+# База 1.0.0: web, api, postgres. Остальное включают профили расширений.
+# make up     — магазин на вашем api и Postgres: http://localhost:8080
+# make mock   — магазин на заглушке по контракту (Prism), бэкенд не нужен
+# make accept — приёмка базы в браузере (Playwright в контейнере)
+name: lavka
+
+services:
+  web:
+    build: ./web
+    ports: ["${WEB_PORT:-8080}:80"]
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-api:8081}
+
+  api:
+    build: .
+    ports: ["${API_PORT:-8081}:8081"]
+    environment:
+      PORT: "8081"
+      DATABASE_URL: postgres://lavka:lavka@postgres:5432/lavka?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      SEED_DIR: /seed
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/api/v1/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 40
+
+  postgres:
+    image: postgres:16-alpine
+    ports: ["${PG_PORT:-5432}:5432"]
+    environment:
+      POSTGRES_USER: lavka
+      POSTGRES_PASSWORD: lavka
+      POSTGRES_DB: lavka
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lavka -d lavka"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  mock:
+    profiles: [mock]
+    image: stoplight/prism:5
+    command: mock -h 0.0.0.0 -p 4010 /api/openapi.yaml
+    volumes:
+      - ./api:/api:ro
+
+  accept:
+    profiles: [accept]
+    image: mcr.microsoft.com/playwright:v1.62.1-noble
+    working_dir: /e2e
+    environment:
+      BASE_URL: http://web
+      CI: ${CI:-}
+    volumes:
+      - ./e2e:/e2e
+    command: sh -c "npm ci --no-audit --no-fund && npx playwright test"
+
+volumes:
+  pg:

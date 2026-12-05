@@ -1,0 +1,67 @@
+# CI «Лавки». Go-проверки и приёмка включаются, когда в репозитории появились
+# go.mod и cmd/api (задача LAV-1). Фронт собирается всегда.
+name: ci
+
+on:
+  push:
+    branches: [main, "release/**", "hotfix/**"]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Есть ли бэкенд
+        id: has
+        run: echo "go=$([ -f go.mod ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v5
+        if: steps.has.outputs.go == 'yes'
+        with: { go-version-file: go.mod }
+      - name: gofmt
+        if: steps.has.outputs.go == 'yes'
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go vet
+        if: steps.has.outputs.go == 'yes'
+        run: go vet ./...
+      - uses: golangci/golangci-lint-action@v6
+        if: steps.has.outputs.go == 'yes'
+        with: { version: v1.62 }
+      - name: go test -race
+        if: steps.has.outputs.go == 'yes'
+        run: go test -race ./...
+      - name: go build
+        if: steps.has.outputs.go == 'yes'
+        run: go build ./...
+
+  accept:
+    needs: [web, go]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Есть ли api
+        id: has
+        run: echo "api=$([ -d cmd/api ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Поднять магазин
+        if: steps.has.outputs.api == 'yes'
+        run: cp .env.example .env && docker compose up -d --build --wait web api postgres
+      - name: Приёмка базы
+        if: steps.has.outputs.api == 'yes'
+        run: CI=1 docker compose --profile accept run --rm accept
+      - name: Логи api при падении
+        if: failure()
+        run: docker compose logs api
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: e2e/report }

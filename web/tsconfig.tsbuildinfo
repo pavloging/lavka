@@ -1,0 +1,1 @@
+{"root":["./src/api.ts","./src/auth.ts","./src/main.tsx","./src/store.ts","./src/pages/authpage.tsx","./src/pages/cartpage.tsx","./src/pages/catalogpage.tsx","./src/pages/orderspage.tsx","./src/pages/productpage.tsx","./src/ui/header.tsx","./src/ui/productcard.tsx","./src/ui/stepper.tsx","./src/ui/toast.tsx","./vite.config.ts"],"version":"5.6.3"}
