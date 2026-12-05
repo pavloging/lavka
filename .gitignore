@@ -4,3 +4,4 @@ web/dist
 e2e/report
 e2e/test-results
 /api.bin
+*.tsbuildinfo
